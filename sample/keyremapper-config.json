@@ -119,7 +119,8 @@
         "ndot": "transparent",
         "semicolon": "enter",
         "comma": "less_than",
-        "dot": "greater_than"
+        "dot": "greater_than",
+        "v": "layer:2"
       }
     },
     {

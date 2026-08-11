@@ -1,6 +1,6 @@
 ﻿; ============================================================
 ; KeyRemapper - AutoHotkey v2
-; 2026/7/14 9:36:57 | JIS 109（フル）
+; 2026/8/10 16:08:19 | JIS 109（フル）
 ; ============================================================
 
 #SingleInstance Force
@@ -14,8 +14,9 @@ _MO_count := 0
 
 ; === ガード変数 ===
 _busy_space := false
-_busy_caret := false
 _busy_q := false
+_busy_at_mark := false
+_busy_v := false
 
 ; === レイヤー定義 ===
 ; Layer 0: Default
@@ -38,6 +39,7 @@ _busy_q := false
     _MO_count++
     if (_MO_count == 1)
       _MO_base := CurrentLayer
+    _prev := CurrentLayer
     CurrentLayer := 1
     Critical
     Sleep(1)
@@ -46,48 +48,16 @@ _busy_q := false
   SetTimer(_MT_space_chk,-300)
   KeyWait("Space")
   SetTimer(_MT_space_chk,0)
+    CurrentLayer := _prev
     _MO_count--
-    if (_MO_count == 0)
-      CurrentLayer := _MO_base
     if (!_MT_space_held && !_MT_anykey) {
       SendInput("{Blind}{Space}")
     }
+    _busy_space := false
 }
   _MT_space_chk() {
     global _MT_space_held
     _MT_space_held := true
-  }
-  ; ModTap: sc00d -> tap=sc00d, hold=MO(3)
-  ; Critical〜30msブロック
-  $*sc00d:: {
-    global _busy_caret, _MT_caret_held, _MT_anykey, _MO_count, _MO_base, CurrentLayer
-    global _busy_caret
-    if (_busy_caret)
-      return
-    _busy_caret := true
-    _MT_caret_held := false
-    _MT_anykey := 0
-    _MO_count++
-    if (_MO_count == 1)
-      _MO_base := CurrentLayer
-    CurrentLayer := 3
-    Critical
-    Sleep(1)
-    Sleep(1)
-    Critical 0
-  SetTimer(_MT_caret_chk,-300)
-  KeyWait("sc00d")
-  SetTimer(_MT_caret_chk,0)
-    _MO_count--
-    if (_MO_count == 0)
-      CurrentLayer := _MO_base
-    if (!_MT_caret_held && !_MT_anykey) {
-      SendInput("{Blind}{sc00d}")
-    }
-}
-  _MT_caret_chk() {
-    global _MT_caret_held
-    _MT_caret_held := true
   }
   ; ModTap: q -> tap=q, hold=MO(2)
   ; Critical〜30msブロック
@@ -102,6 +72,7 @@ _busy_q := false
     _MO_count++
     if (_MO_count == 1)
       _MO_base := CurrentLayer
+    _prev := CurrentLayer
     CurrentLayer := 2
     Critical
     Sleep(1)
@@ -110,21 +81,71 @@ _busy_q := false
   SetTimer(_MT_q_chk,-300)
   KeyWait("q")
   SetTimer(_MT_q_chk,0)
+    CurrentLayer := _prev
     _MO_count--
-    if (_MO_count == 0)
-      CurrentLayer := _MO_base
     if (!_MT_q_held && !_MT_anykey) {
       SendInput("{Blind}{q}")
     }
+    _busy_q := false
 }
   _MT_q_chk() {
     global _MT_q_held
     _MT_q_held := true
   }
+  ; ModTap: SC01A -> tap=SC01A, hold=MO(3)
+  ; Critical〜30msブロック
+  $*SC01A:: {
+    global _busy_at_mark, _MT_at_mark_held, _MT_anykey, _MO_count, _MO_base, CurrentLayer
+    global _busy_at_mark
+    if (_busy_at_mark)
+      return
+    _busy_at_mark := true
+    _MT_at_mark_held := false
+    _MT_anykey := 0
+    _MO_count++
+    if (_MO_count == 1)
+      _MO_base := CurrentLayer
+    _prev := CurrentLayer
+    CurrentLayer := 3
+    Critical
+    Sleep(1)
+    Sleep(1)
+    Critical 0
+  SetTimer(_MT_at_mark_chk,-300)
+  KeyWait("SC01A")
+  SetTimer(_MT_at_mark_chk,0)
+    CurrentLayer := _prev
+    _MO_count--
+    if (!_MT_at_mark_held && !_MT_anykey) {
+      SendInput("{Blind}{SC01A}")
+    }
+    _busy_at_mark := false
+}
+  _MT_at_mark_chk() {
+    global _MT_at_mark_held
+    _MT_at_mark_held := true
+  }
 #HotIf
 
 ; === Layer 1: Layer 1 ===
 #HotIf CurrentLayer == 1
+  $*v:: {
+    global _busy_v, _MT_anykey, _MO_count, _MO_base, CurrentLayer
+    global _busy_v
+    if (_busy_v)
+      return
+    _busy_v := true
+    _MO_count++
+    if (_MO_count == 1)
+      _MO_base := CurrentLayer
+    _prev := CurrentLayer
+    CurrentLayer := 2
+    _MT_anykey := 1
+  KeyWait("v")
+    CurrentLayer := _prev
+    _MO_count--
+    _busy_v := false
+}
   $*0:: {
     global _MT_anykey
     _MT_anykey := 1
@@ -480,19 +501,23 @@ _busy_q := false
 }
 #HotIf
 
-; === ガードクリア（キーUP時） ===
-  $*Space up:: {
-    global _busy_space
-    _busy_space := false
+; === キーリピート抑制 ===
+#HotIf _busy_space
+  $*Space:: {
 }
-  $*sc00d up:: {
-    global _busy_caret
-    _busy_caret := false
+#HotIf
+#HotIf _busy_q
+  $*q:: {
 }
-  $*q up:: {
-    global _busy_q
-    _busy_q := false
+#HotIf
+#HotIf _busy_at_mark
+  $*SC01A:: {
 }
+#HotIf
+#HotIf _busy_v
+  $*v:: {
+}
+#HotIf
 
 
 ; === 以上 自動生成 ===
